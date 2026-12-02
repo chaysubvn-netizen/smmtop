@@ -1,0 +1,48 @@
+# PHP Upload Limits & Security Hardening (CVE-2026-109618 / CVE-2026-109619)
+<IfModule mod_php.c>
+    php_value upload_max_filesize 40M
+    php_value post_max_size 50M
+    php_value max_execution_time 300
+    php_value max_input_time 300
+    php_flag session.upload_progress.enabled Off
+    php_flag zend.exception_ignore_args On
+    php_flag display_errors Off
+</IfModule>
+<IfModule php_module>
+    php_value upload_max_filesize 40M
+    php_value post_max_size 50M
+    php_value max_execution_time 300
+    php_value max_input_time 300
+    php_flag session.upload_progress.enabled Off
+    php_flag zend.exception_ignore_args On
+    php_flag display_errors Off
+</IfModule>
+
+<IfModule mod_rewrite.c>
+    <IfModule mod_negotiation.c>
+        Options -MultiViews -Indexes
+    </IfModule>
+
+    RewriteEngine On
+
+    # Let Laravel handle the Vue 404 route even though legacy assets live in public/404.
+    RewriteRule ^404/?$ index.php [L]
+
+    # Handle Authorization Header
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # Handle X-XSRF-Token Header
+    RewriteCond %{HTTP:x-xsrf-token} .
+    RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
+
+    # Redirect Trailing Slashes If Not A Folder...
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_URI} (.+)/$
+    RewriteRule ^ %1 [L,R=301]
+
+    # Send Requests To Front Controller...
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ index.php [L]
+</IfModule>
