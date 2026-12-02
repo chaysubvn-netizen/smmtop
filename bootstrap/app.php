@@ -68,8 +68,8 @@ return Application::configure(basePath: dirname(__DIR__))
             if (!$request->expectsJson() && !$request->is('api/*') && config('app.debug') === false) return \Inertia\Inertia::render('Errors/ServerError');
         });
         $exceptions->render(function (TokenMismatchException $e, $request) {
-            if ($request->expectsJson()) return response()->json(['message' => 'Not Found'], 404);
-            abort(404);
+            if ($request->expectsJson()) return response()->json(['message' => 'Phiên làm việc đã hết hạn, vui lòng tải lại trang.'], 419);
+            abort(419);
         });
         $exceptions->render(function (MethodNotAllowedHttpException $e, $request) {
             if ($request->expectsJson()) return response()->json(['message' => 'Not Found'], 404);

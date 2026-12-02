@@ -44,6 +44,5 @@ Route::post('/password/reset', [AuthController::class, 'resetPassword'])->name('
 Route::post('/maintenance/login', [AuthController::class, 'maintenanceLogin'])->name('maintenance.login');
 Route::post('/maintenance/verify-2fa', [AuthController::class, 'verify2FAMaintenance'])->name('maintenance.verify-2fa');
 
-// Logout
+// Logout (POST only with CSRF protection)
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
-Route::get('/logout', [AuthController::class, 'logout'])->name('logout.get');

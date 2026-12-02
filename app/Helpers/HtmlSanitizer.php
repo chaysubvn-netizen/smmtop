@@ -63,10 +63,12 @@ class HtmlSanitizer
 
         $xpath = new DOMXPath($dom);
         
-        // Remove script and style tags
-        $scripts = $xpath->query('//script | //style | //iframe | //object | //embed');
-        foreach ($scripts as $script) {
-            $script->parentNode->removeChild($script);
+        // Remove dangerous container tags completely (including their children)
+        $dangerousNodes = $xpath->query('//script | //style | //iframe | //object | //embed | //svg | //math | //template | //noscript | //form | //input | //button | //textarea | //select | //meta | //link | //base');
+        foreach ($dangerousNodes as $danger) {
+            if ($danger->parentNode) {
+                $danger->parentNode->removeChild($danger);
+            }
         }
 
         // Remove dangerous attributes
@@ -75,7 +77,7 @@ class HtmlSanitizer
             $tagName = strtolower($node->nodeName);
             
             // Remove if tag is not allowed
-            if (!in_array($tagName, self::$allowedTags)) {
+            if (!in_array($tagName, self::$allowedTags, true)) {
                 // Move children to parent
                 while ($node->firstChild) {
                     $node->parentNode->insertBefore($node->firstChild, $node);
@@ -89,20 +91,26 @@ class HtmlSanitizer
             foreach ($node->attributes as $attr) {
                 $attrName = strtolower($attr->name);
                 
-                // Remove event handlers and dangerous URI schemes (including whitespace/entity bypasses)
+                // Remove event handlers and style attributes
                 $decodedAttrVal = html_entity_decode($attr->value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
                 $normalizedAttrVal = preg_replace('/[\x00-\x20]+/', '', $decodedAttrVal);
-                if (preg_match('/^on/i', $attrName) ||
-                    $attrName === 'style' ||
-                    (in_array($attrName, ['href', 'src', 'action', 'formaction'], true) &&
-                        preg_match('/^(javascript|vbscript|data):/i', $normalizedAttrVal))) {
+                if (preg_match('/^on/i', $attrName) || $attrName === 'style') {
                     $attributesToRemove[] = $attr;
                     continue;
                 }
 
+                // Strict URL whitelist for href/src (only http, https, mailto, relative path, or anchor)
+                if (in_array($attrName, ['href', 'src', 'action', 'formaction'], true)) {
+                    $allowedUri = preg_match('/^(https?:\/\/|mailto:|\/(?!\/)|#)/i', $normalizedAttrVal);
+                    if (!$allowedUri || preg_match('/^(javascript|vbscript|data):/i', $normalizedAttrVal)) {
+                        $attributesToRemove[] = $attr;
+                        continue;
+                    }
+                }
+
                 // Check if attribute is allowed for this tag
                 if (isset(self::$allowedAttributes[$tagName])) {
-                    if (!in_array($attrName, self::$allowedAttributes[$tagName])) {
+                    if (!in_array($attrName, self::$allowedAttributes[$tagName], true)) {
                         $attributesToRemove[] = $attr;
                     }
                 } else {
@@ -114,12 +122,18 @@ class HtmlSanitizer
             foreach ($attributesToRemove as $attr) {
                 $node->removeAttribute($attr->name);
             }
+
+            // Prevent reverse tabnabbing on target="_blank" links
+            if ($tagName === 'a' && strtolower((string) $node->getAttribute('target')) === '_blank') {
+                $node->setAttribute('rel', 'noopener noreferrer');
+            }
         }
 
         // Get sanitized HTML
         $sanitized = $dom->saveHTML();
         
         // Clean up
+        $sanitized = preg_replace('/<\?xml.*?\?>/i', '', $sanitized);
         $sanitized = preg_replace('/^<!DOCTYPE.*?>/i', '', $sanitized);
         $sanitized = preg_replace('/^<html.*?>/i', '', $sanitized);
         $sanitized = preg_replace('/^<body.*?>/i', '', $sanitized);

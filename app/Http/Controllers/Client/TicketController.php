@@ -114,10 +114,14 @@ class TicketController extends Controller
             // Create .htaccess to prevent script execution
             $htaccessPath = $uploadPath . '/.htaccess';
             if (!file_exists($htaccessPath)) {
-                $htaccessContent = "# Prevent execution of PHP and other scripts\n" .
-                    "<FilesMatch \"\\.(php|php3|php4|php5|phtml|pl|py|jsp|asp|sh|cgi)$\">\n" .
+                $htaccessContent = "# Prevent execution of PHP and active HTML/SVG scripts\n" .
+                    "<FilesMatch \"\\.(php|php3|php4|php5|phtml|pl|py|jsp|asp|sh|cgi|html|htm|xhtml|svg|svgz|js|mjs)$\">\n" .
                     "    Require all denied\n" .
                     "</FilesMatch>\n" .
+                    "<IfModule mod_headers.c>\n" .
+                    "    Header set X-Content-Type-Options \"nosniff\"\n" .
+                    "    Header set Content-Disposition \"attachment\"\n" .
+                    "</IfModule>\n" .
                     "# Prevent directory listing\n" .
                     "Options -Indexes\n";
                 @file_put_contents($htaccessPath, $htaccessContent);

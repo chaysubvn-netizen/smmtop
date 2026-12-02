@@ -222,6 +222,12 @@ class ProductController extends Controller
         $validated['is_active'] = $request->boolean('is_active');
         $validated['is_featured'] = $request->boolean('is_featured');
         $validated['order'] = $request->input('order', 0);
+        if (isset($validated['description'])) {
+            $validated['description'] = \App\Helpers\HtmlSanitizer::sanitizeForDisplay((string) $validated['description']);
+        }
+        if (isset($validated['content'])) {
+            $validated['content'] = \App\Helpers\HtmlSanitizer::sanitizeForDisplay((string) $validated['content']);
+        }
 
         $attributes = [];
         $productType = $request->input('product_type', 'normal');
@@ -461,6 +467,12 @@ class ProductController extends Controller
         $validated['is_active'] = $request->boolean('is_active');
         $validated['is_featured'] = $request->boolean('is_featured');
         $validated['order'] = $request->input('order', $product->order);
+        if (isset($validated['description'])) {
+            $validated['description'] = \App\Helpers\HtmlSanitizer::sanitizeForDisplay((string) $validated['description']);
+        }
+        if (isset($validated['content'])) {
+            $validated['content'] = \App\Helpers\HtmlSanitizer::sanitizeForDisplay((string) $validated['content']);
+        }
 
         $attributes = $product->attributes ?? [];
         $productType = $request->input('product_type', $attributes['product_type'] ?? 'normal');

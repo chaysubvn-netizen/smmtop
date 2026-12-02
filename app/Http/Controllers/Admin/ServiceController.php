@@ -224,7 +224,7 @@ class ServiceController extends Controller
                     'service_id' => $service->service_id,
                     'custom_id' => $service->custom_id,
                     'name' => $service->name,
-                    'desc' => $service->desc,
+                    'desc' => $service->desc ? HtmlSanitizer::sanitizeForDisplay((string) $service->desc) : null,
                     'type' => $service->type,
                     'rate' => (float) $service->base_rate_vnd,
                     'provider_rate' => (float) $service->provider_original_rate,
@@ -511,6 +511,7 @@ class ServiceController extends Controller
         }
 
         $validated['rate'] = round($rateInVnd);
+        $validated['desc'] = isset($validated['desc']) ? HtmlSanitizer::sanitizeForDisplay((string) $validated['desc']) : null;
         $validated['refill'] = $request->has('refill');
         $validated['cancel'] = $request->has('cancel');
         $validated['dripfeed'] = $request->has('dripfeed');
@@ -806,6 +807,7 @@ class ServiceController extends Controller
 
         // Get provider to convert rate
         $provider = Provider::find($validated['provider_id']);
+        $validated['desc'] = isset($validated['desc']) ? HtmlSanitizer::sanitizeForDisplay((string) $validated['desc']) : null;
 
         // Rate từ form đã là giá theo currency của provider
         // Cần convert sang VND để lưu vào database
@@ -1026,6 +1028,7 @@ class ServiceController extends Controller
 
                             // Mô tả từ API có thể dùng key "desc" hoặc "description"
                             $apiDesc = $serviceData['desc'] ?? ($serviceData['description'] ?? null);
+                            $apiDesc = $apiDesc ? HtmlSanitizer::sanitizeForDisplay((string) $apiDesc) : null;
 
                             $existingService->update([
                                 'name' => $serviceData['name'] ?? '',
